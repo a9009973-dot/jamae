@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فحص PWA</title>
+<style>body{font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:16px;background:#F3F7F5;color:#0F2A22}h1{font-size:20px}h2{font-size:16px;margin:18px 0 6px}
+.r{display:flex;justify-content:space-between;gap:8px;background:#fff;border-radius:10px;padding:9px 12px;margin-bottom:6px;font-size:14px;word-break:break-all}.ok{color:#047857}.no{color:#B42318}</style></head>
+<body><h1>فحص PWA</h1><div id="o"></div>
+<script>
+const FILES=['index.html','manifest.webmanifest','sw.js','storage.js','check.html','icon-192.png','icon-512.png','maskable-192.png','maskable-512.png','apple-touch-icon.png','favicon-32.png'];
+const o=document.getElementById('o');
+const h=t=>{o.insertAdjacentHTML('beforeend','<h2>'+t+'</h2>')};
+const row=(n,ok,x)=>{o.insertAdjacentHTML('beforeend','<div class="r"><span>'+n+(x?' — '+x:'')+'</span><b class="'+(ok?'ok':'no')+'">'+(ok?'✓':'✗')+'</b></div>')};
+(async()=>{
+ h('الملفات');
+ for(const f of FILES){try{const r=await fetch(f,{cache:'no-store'});row(f,r.ok,r.ok?'':r.status)}catch(e){row(f,false,'غير متاح')}}
+ h('Service Worker');
+ if(!('serviceWorker' in navigator))row('الدعم',false,'غير مدعوم');
+ else{try{const g=await navigator.serviceWorker.getRegistration('./index.html');row('التسجيل',!!g,g?'':'افتح index.html مرة أولًا');
+  if(g){const s=g.active||g.waiting||g.installing;row('الحالة',!!s&&s.state==='activated',s?s.state:'');row('التحكم بالصفحة',!!navigator.serviceWorker.controller,navigator.serviceWorker.controller?'':'أعد تحميل الصفحة')}
+  const ks=await caches.keys();row('الكاش',ks.length>0,ks.join(', '))}catch(e){row('التسجيل',false,e.message)}}
+ h('Manifest');
+ try{const m=await (await fetch('manifest.webmanifest',{cache:'no-store'})).json();
+  ['name','short_name','start_url','scope','display','lang','dir'].forEach(k=>row(k,!!m[k],m[k]||'ناقص'));
+  row('display = standalone',m.display==='standalone');
+  const ic=m.icons||[];row('الأيقونات',ic.length>=4,ic.length+'');
+  for(const i of ic){try{const r=await fetch(i.src,{cache:'no-store'});row(i.src+' ('+i.purpose+')',r.ok&&/^\.?\/?[^\/]+$/.test(i.src))}catch(e){row(i.src,false)}}
+  row('رابط manifest في index.html',!!document.querySelector('link[rel=manifest]')||await fetch('index.html').then(r=>r.text()).then(t=>/rel="manifest"/.test(t)))
+ }catch(e){row('manifest',false,'JSON غير صالح')}
+ h('التخزين');
+ try{row('persist()',navigator.storage&&await navigator.storage.persisted(),'')}catch(e){row('persist()',false)}
+ row('IndexedDB',!!window.indexedDB);
+})();
+</script></body></html>
